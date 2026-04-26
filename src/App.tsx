@@ -3,9 +3,116 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, FormEvent } from "react";
 import { motion, useScroll, AnimatePresence } from "motion/react";
-import { Circle, Github, Linkedin, Mail, ArrowUpRight, Twitter, Phone, MapPin } from "lucide-react";
+import { Circle, Github, Linkedin, Mail, ArrowUpRight, Twitter, Phone, MapPin, Send, User, MessageSquare } from "lucide-react";
+
+function ContactForm() {
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [purpose, setPurpose] = useState('feedback');
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setStatus('submitting');
+    
+    const form = e.currentTarget;
+    const data = new FormData(form);
+
+    try {
+      const response = await fetch("https://formspree.io/f/mlgakrnw", {
+        method: "POST",
+        body: data,
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      
+      if (response.ok) {
+        setStatus('success');
+        form.reset();
+        setTimeout(() => setStatus('idle'), 5000);
+      } else {
+        setStatus('error');
+        setTimeout(() => setStatus('idle'), 5000);
+      }
+    } catch (error) {
+      setStatus('error');
+      setTimeout(() => setStatus('idle'), 5000);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-3xl flex flex-col gap-6 bg-[#1a1a1a]/30 border border-white/5 p-6 md:p-8 rounded-2xl backdrop-blur-md relative z-30 text-left mx-auto">
+        <div className="flex flex-col gap-2">
+            <label className="text-[10px] uppercase tracking-widest text-white/50 font-mono">Transmission Purpose</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+               <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer transition-colors ${purpose === 'feedback' ? 'border-amber-500 bg-amber-500/5' : 'border-white/10 hover:border-amber-500/30'}`}>
+                  <input type="radio" name="purpose" value="feedback" checked={purpose === 'feedback'} onChange={(e) => setPurpose(e.target.value)} className="accent-amber-500 w-4 h-4 cursor-pointer" />
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-white/80">Site Feedback</span>
+               </label>
+               <label className={`flex items-center gap-3 p-4 border rounded-lg cursor-pointer transition-colors ${purpose === 'hackathon' ? 'border-amber-500 bg-amber-500/5' : 'border-white/10 hover:border-amber-500/30'}`}>
+                  <input type="radio" name="purpose" value="hackathon" checked={purpose === 'hackathon'} onChange={(e) => setPurpose(e.target.value)} className="accent-amber-500 w-4 h-4 cursor-pointer" />
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-white/80">JOIN HACKATHON TEAM (SAINTZ)</span>
+               </label>
+            </div>
+        </div>
+
+        {purpose === 'feedback' ? (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6 w-full">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <div className="flex flex-col gap-2">
+                  <label className="text-[10px] uppercase tracking-widest text-white/50 font-mono">Terminal Name</label>
+                  <div className="relative">
+                     <User size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                     <input required type="text" name="name" placeholder="John Doe" className="w-full bg-[#111] border border-white/10 rounded-lg py-3 pl-10 pr-4 text-sm font-mono text-white/90 focus:outline-none focus:border-amber-500/50 transition-colors" />
+                  </div>
+               </div>
+               <div className="flex flex-col gap-2">
+                  <label className="text-[10px] uppercase tracking-widest text-white/50 font-mono">Comm Link (Email)</label>
+                  <div className="relative">
+                     <Mail size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30" />
+                     <input required type="email" name="email" placeholder="john@example.com" className="w-full bg-[#111] border border-white/10 rounded-lg py-3 pl-10 pr-4 text-sm font-mono text-white/90 focus:outline-none focus:border-amber-500/50 transition-colors" />
+                  </div>
+               </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+               <label className="text-[10px] uppercase tracking-widest text-white/50 font-mono">Encrypted Payload</label>
+               <div className="relative">
+                  <MessageSquare size={14} className="absolute left-4 top-4 text-white/30" />
+                  <textarea required rows={4} name="message" placeholder="Enter your data here..." className="w-full bg-[#111] border border-white/10 rounded-lg py-3 pl-10 pr-4 text-sm font-mono text-white/90 focus:outline-none focus:border-amber-500/50 transition-colors resize-none"></textarea>
+               </div>
+            </div>
+
+            <button 
+               disabled={status !== 'idle'} 
+               type="submit" 
+               className="mt-2 bg-amber-500 hover:bg-amber-400 text-[#111] font-mono font-bold uppercase tracking-widest py-4 px-8 rounded-lg flex items-center justify-center gap-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed group"
+            >
+               {status === 'idle' && <>Init Transfer <Send size={16} className="group-hover:translate-x-1 transition-transform" /></>}
+               {status === 'submitting' && <span className="animate-pulse">Establishing Connection...</span>}
+               {status === 'success' && <span>Transmission Successful ✓</span>}
+               {status === 'error' && <span>Transmission Failed ✗</span>}
+            </button>
+          </form>
+        ) : (
+          <div className="flex flex-col items-center justify-center p-8 border border-white/10 border-dashed rounded-lg bg-[#111]/50 text-center gap-4">
+             <MessageSquare size={32} className="text-amber-500/50 mb-2" />
+             <p className="font-mono text-sm text-white/70">To coordinate a hackathon alliance, please complete the external application form.</p>
+             <a 
+               href="https://forms.gle/2ohyiDiuffRpa6Vd9" 
+               target="_blank" 
+               rel="noopener noreferrer"
+               className="mt-2 bg-transparent border border-amber-500 text-amber-500 hover:bg-amber-500 hover:text-[#111] font-mono font-bold uppercase tracking-widest py-4 px-8 rounded-lg flex items-center justify-center gap-3 transition-colors group w-full sm:w-auto"
+             >
+               Open Application Form <ArrowUpRight size={16} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+             </a>
+          </div>
+        )}
+    </div>
+  )
+}
+
 
 // Sub-components for new sections
 function ProjectCard({ title, category, delay = 0, className = "" }: any) {
@@ -383,32 +490,47 @@ export default function App() {
              <div className="h-[1px] w-12 bg-amber-500"></div>
              <span className="text-[11px] uppercase tracking-[0.5em] text-amber-500 font-bold">02 \ Work</span>
           </div>
-          <h2 className="text-5xl md:text-7xl font-sans font-bold uppercase tracking-tighter">Featured<br/>Projects<span className="text-amber-500">.</span></h2>
+          <h2 className="text-4xl md:text-5xl font-sans font-bold uppercase tracking-tighter">Featured<br/>Projects<span className="text-amber-500">.</span></h2>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-x-16 md:gap-y-32">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-x-16">
             <ProjectCard 
-              title="Nova Interactive"
-              category="Spatial Audio / WebGL"
+              title="Strategy Backtester"
+              category="Quant Finance / Algorithmic Trading"
               delay={0.1}
             />
-            <ProjectCard 
-              title="Vector Dynamics"
-              category="Machine Learning Interfaces"
-              delay={0.2}
-              className="md:pt-24"
-            />
-            <ProjectCard 
-              title="Nexus Flow"
-              category="Decentralized Exchanges"
-              delay={0.1}
-            />
-            <ProjectCard 
-              title="Apex Systems"
-              category="Enterprise Architecture"
-              delay={0.2}
-              className="md:pt-24"
-            />
+            
+            <motion.div 
+               initial={{ opacity: 0, x: 20 }}
+               whileInView={{ opacity: 1, x: 0 }}
+               viewport={{ once: true, margin: "-100px" }}
+               transition={{ duration: 0.8, delay: 0.3 }}
+               className="flex flex-col justify-center h-full p-8 lg:p-12 bg-[#1a1a1a]/30 border border-white/5 rounded-2xl md:mt-24 backdrop-blur-md relative overflow-hidden group"
+            >
+                <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-50 pointer-events-none" />
+                <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-[50px] -translate-y-1/2 translate-x-1/2" />
+                
+                <div className="relative z-10 flex flex-col items-start gap-6">
+                  <div className="flex items-center gap-3">
+                     <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shadow-[0_0_10px_rgba(245,158,11,0.5)]"></div>
+                     <span className="text-[10px] text-amber-500 uppercase tracking-[0.3em] font-mono font-bold">Current Primary Focus</span>
+                  </div>
+                  
+                  <h3 className="text-2xl font-ocr tracking-widest uppercase text-white/90 leading-tight">
+                    Dedicated<br/>Development
+                  </h3>
+
+                  <p className="text-[11px] leading-[2] opacity-70 font-mono tracking-[0.1em] uppercase">
+                    I am currently dedicating my full attention to architecting <span className="text-amber-500 font-bold">Strategy Backtester</span>, a high-performance quantitative finance engine.
+                  </p>
+                  
+                  <div className="h-[1px] w-full bg-white/10 my-2" />
+                  
+                  <p className="text-[10px] opacity-40 font-mono tracking-widest uppercase leading-relaxed text-balance">
+                    All other major developmental pursuits are temporarily paused to ensure uncompromising depth, analytical precision, and technical rigor in this flagship system.
+                  </p>
+                </div>
+            </motion.div>
         </div>
       </section>
 
@@ -425,7 +547,7 @@ export default function App() {
              <div className="h-[1px] w-12 bg-amber-500"></div>
              <span className="text-[11px] uppercase tracking-[0.5em] text-amber-500 font-bold">03 \ Method</span>
           </div>
-          <h2 className="text-5xl md:text-7xl font-sans font-bold uppercase tracking-tighter">The<br/>Process<span className="text-amber-500">.</span></h2>
+          <h2 className="text-4xl md:text-5xl font-sans font-bold uppercase tracking-tighter">The<br/>Process<span className="text-amber-500">.</span></h2>
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-16 mt-16">
@@ -694,14 +816,41 @@ export default function App() {
         </div>
       </section>
 
-      {/* Final Contact / Footer Block */}
-      <footer className="relative z-20 w-full bg-[#0a0a0a] border-t border-white/5 pt-32 pb-12 mt-20 flex flex-col items-center" id="contact">
+      {/* Contact Section */}
+      <section className="relative z-20 w-full max-w-7xl mx-auto py-24 px-8 md:px-16" id="contact">
+        <motion.div 
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: "-100px" }}
+          transition={{ duration: 1 }}
+          className="flex flex-col gap-4 mb-16 shadow-none"
+        >
+          <div className="flex items-center gap-4">
+             <div className="h-[1px] w-12 bg-amber-500"></div>
+             <span className="text-[11px] uppercase tracking-[0.5em] text-amber-500 font-bold">08 \ Contact</span>
+          </div>
+          <h2 className="text-4xl md:text-5xl font-sans font-bold uppercase tracking-tighter">Transmission<br/>Channel<span className="text-amber-500">.</span></h2>
+        </motion.div>
+
+        <motion.div
+           initial={{ opacity: 0, y: 20 }}
+           whileInView={{ opacity: 1, y: 0 }}
+           viewport={{ once: true }}
+           transition={{ duration: 0.8, delay: 0.2 }}
+           className="w-full flex justify-center"
+         >
+            <ContactForm />
+         </motion.div>
+      </section>
+
+      {/* Final Footer Block */}
+      <footer className="relative z-20 w-full bg-[#0a0a0a] border-t border-white/5 pt-32 pb-12 flex flex-col items-center">
          <motion.h2 
            initial={{ opacity: 0, scale: 0.95, y: 30 }}
            whileInView={{ opacity: 1, scale: 1, y: 0 }}
            viewport={{ once: true }}
            transition={{ duration: 1.2, ease: "easeOut" }}
-           className="text-[12vw] md:text-[8vw] font-bold leading-none tracking-tighter uppercase font-tech text-center mb-12 hover:text-amber-500 transition-colors cursor-pointer"
+           className="text-[12vw] md:text-[8vw] font-bold leading-none tracking-tighter uppercase font-tech text-center mb-16 hover:text-amber-500 transition-colors cursor-pointer"
          >
            Let's Build<span className="text-amber-500">.</span>
          </motion.h2>
